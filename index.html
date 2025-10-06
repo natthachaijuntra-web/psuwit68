@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ตารางเรียนวันนี้ • ระบบตารางเรียน</title>
+
+  <!-- Fallback Font (ถ้าไม่มี PSU Stidti) -->
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+  <link rel="icon" href="https://static.wixstatic.com/media/0ab51e_f2f4e30298a245ad9c9229fdfe388169~mv2.png/v1/fill/w_64,h_64,al_c,q_90,enc_auto/68%20%E0%B8%AA%E0%B8%B5%E0%B8%82%E0%B8%B2%E0%B8%A7.png">
+  <meta name="theme-color" content="#1e64ff" />
+</head>
+<body>
+  <!-- พื้นหลังมีแอนิเมชัน + glow เล็กน้อย -->
+  <div class="bg-anim" aria-hidden="true"></div>
+
+  <header class="container page-header">
+    <div class="brand">
+      <!-- โลโก้ขาวคมกริบด้วย CSS mask; ปรับขนาด/ไฟล์ได้ที่ style attribute -->
+      <div
+        class="brand-logo-mask"
+        style="--logo:url('https://static.wixstatic.com/media/0ab51e_f2f4e30298a245ad9c9229fdfe388169~mv2.png/v1/fill/w_750,h_498,al_c,q_90,usm_0.66_1.00_0.01,enc_auto/68%20%E0%B8%AA%E0%B8%B5%E0%B8%82%E0%B8%B2%E0%B8%A7.png');"
+        aria-hidden="true"
+      ></div>
+
+      <div class="brand-txt">
+        <h1>ตารางเรียนวันนี้</h1>
+        <div id="todayTh" class="subtle"></div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div class="filter-group">
+        <label for="weekdayFilter" class="label">เลือกวัน</label>
+        <select id="weekdayFilter" class="select">
+          <option value="วันนี้">วันนี้</option>
+          <option value="จันทร์">จันทร์</option>
+          <option value="อังคาร">อังคาร</option>
+          <option value="พุธ">พุธ</option>
+          <option value="พฤหัสบดี">พฤหัสบดี</option>
+          <option value="ศุกร์">ศุกร์</option>
+          <option value="เสาร์">เสาร์</option>
+          <option value="อาทิตย์">อาทิตย์</option>
+        </select>
+      </div>
+      <div class="btn-bar">
+        <button id="refreshBtn" class="btn">
+          <span class="icon">⟳</span> รีเฟรชข้อมูล
+        </button>
+        <button id="printBtn" class="btn ghost">
+          <span class="icon">🖨</span> พิมพ์/บันทึก PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Next Up -->
+    <section class="card nextup" aria-live="polite">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="icon">⏭</span>
+          คาบถัดไป (Next Up)
+        </div>
+        <div id="clockNow" class="mono subtle"></div>
+      </div>
+      <div id="nextUpBody" class="nextup-body">
+        <div class="empty">กำลังคำนวณ…</div>
+      </div>
+    </section>
+
+    <!-- Today Table -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="icon">📅</span> คาบเรียนของวัน
+        </div>
+        <div class="legend">
+          <span class="badge soft">คาบอนาคต</span>
+          <span class="badge primary">กำลังเรียน</span>
+          <span class="badge dim">จบแล้ว</span>
+        </div>
+      </div>
+
+      <div class="table-wrap" id="tableWrap">
+        <table class="table" id="tableToday" aria-describedby="todayTh">
+          <thead>
+            <tr>
+              <th><span class="th-ico">#</span>คาบที่</th>
+              <th><span class="th-ico">📘</span>วิชา</th>
+              <th><span class="th-ico">🏷</span>รหัสวิชา</th>
+              <th><span class="th-ico">👩‍🏫</span>ครูผู้สอน</th>
+              <th><span class="th-ico">🏫</span>ห้อง</th>
+              <th><span class="th-ico">⏰</span>เวลา</th>
+              <th><span class="th-ico">⌛</span>เหลือเวลา</th>
+              <th><span class="th-ico">📝</span>โน้ต</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyToday">
+            <tr><td colspan="8" class="empty">กำลังโหลดข้อมูล…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Empty day -->
+    <section class="card hidden" id="emptyCard">
+      <div class="empty big">วันนี้ไม่มีการเรียน</div>
+    </section>
+
+    <!-- Error card -->
+    <section class="card error hidden" id="errorCard">
+      <div class="error-msg">
+        ไม่สามารถดึงข้อมูลได้ โปรดลองกด “รีเฟรชข้อมูล” อีกครั้ง หรือเช็กสิทธิ์การเข้าถึงชีต
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Modal -->
+  <dialog id="noteModal" class="modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="card-title"><span class="icon">📝</span> รายละเอียดโน้ต</div>
+        <button class="icon-btn" id="modalClose" aria-label="ปิด">✖</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+      <div class="modal-actions">
+        <button class="btn" id="modalOk">ปิด</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="./app.js"></script>
+</body>
+</html>
